@@ -55,6 +55,45 @@ Operators can manage and filter the SPF queue directly from the dashboard toolba
 
 ---
 
+---
+
+## Module Structure & Environment Configuration
+
+### Key Source Files (`frontend/dashboard`)
+* `src/components/spf/SpfQueuePanel.tsx` — Renders the filterable, priority-sorted SPF queue list and status badges.
+* `src/components/spf/SpfDispatchModal.tsx` — Handles operator confirmation and duplicate-submission locks when triggering a new SPF request.
+* `src/hooks/useSpfWebSocket.ts` — Manages the Feature 36 WebSocket room subscription, exponential backoff reconnects, and REST gap reconciliation.
+* `src/store/spfStore.ts` — Holds normalized queue items and patches live status updates (`REQUESTED`, `ASSIGNED`, `IN_PROGRESS`, `COLLECTED`) into the map state.
+
+### Required Environment Variables
+
+| Variable | Description | Example |
+| :--- | :--- | :--- |
+| `VITE_API_BASE_URL` | Base URL for the `requests` REST service (via API Gateway) | `http://localhost:8080/api` |
+| `VITE_WS_HUB_URL` | WebSocket endpoint for the Feature 36 real-time hub | `ws://localhost:8080/ws` |
+
+---
+
+## API & WebSocket Event Contracts
+
+### REST Endpoints (`requests` Service)
+* **Hydrate Queue:** `GET /api/requests?districtId=<district_id>&status=ACTIVE`
+* **Trigger SPF Request:** `POST /api/requests` with payload `{ "locationId": "loc-1042", "districtId": "dist-03" }`
+
+### WebSocket Event Payload (Feature 36 Hub)
+Incoming status transitions arrive on the `district:<district_id>:spf` channel:
+
+```json
+{
+  "event": "spf.status.updated",
+  "requestId": "req-8821",
+  "locationId": "loc-1042",
+  "districtId": "dist-03",
+  "status": "COLLECTED",
+  "updatedAt": "2026-12-13T12:45:00Z"
+}
+```
+
 ## Accessibility & Troubleshooting
 
 ### Accessibility
